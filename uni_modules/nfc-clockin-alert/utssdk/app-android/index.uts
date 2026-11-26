@@ -38,7 +38,7 @@ import {
   pauseReader
 } from './NfcReader.uts';
 import { reschedule } from './Scheduler.uts';
-import { ensureChannel, cancelReminder, isNotificationEnabled } from './Notifier.uts';
+import { ensureChannel, cancelReminder, isNotificationEnabled, isVibrationAvailable, vibrate } from './Notifier.uts';
 import {
   todayString,
   addMinutes,
@@ -218,6 +218,19 @@ export function requestNotificationPermission(callback : ((granted : boolean) =>
 
 export function notificationEnabled() : boolean {
   return isNotificationEnabled();
+}
+
+/* ------------------------------ 震动 ------------------------------ */
+
+/** 当前设备是否具备震动能力（无马达 / 无权限时为 false） */
+export function vibrationAvailable() : boolean {
+  return isVibrationAvailable();
+}
+
+/** 试听震动（默认 1000ms），返回是否成功触发 */
+export function previewVibration(milliseconds : number) : boolean {
+  const ms = milliseconds > 0 ? milliseconds : 1000;
+  return vibrate(ms);
 }
 
 export function isIgnoringBatteryOptimizations() : boolean {

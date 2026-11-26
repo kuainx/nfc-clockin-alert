@@ -64,10 +64,12 @@ export function runReminder() : boolean {
   }
 
   showReminder(title, content, bound);
-  vibrate(300);
 
   updateTodayStatus("ringing", 0);
   increaseRingCount();
+
+  // 震动放在状态推进之后：即使震动被系统限制也不会中断提醒链路
+  vibrate(1000);
 
   // 排下一次：当前时间 + 间隔；若已跨出打卡日，交给打卡日计算
   const nextAt = addMinutes(now, config.intervalMinute);

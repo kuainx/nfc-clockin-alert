@@ -108,6 +108,12 @@
               :class="['row-value', notificationEnabled ? 'value-ok' : 'value-warn']">{{ notificationEnabled ? '已开启' : '未开启，点击申请' }}</text>
           </view>
           <view class="row-divider"></view>
+          <view class="row" @tap="toggleVibration">
+            <text class="row-label">震动提醒</text>
+            <text
+              :class="['row-value', vibrationOk ? 'value-ok' : 'value-warn']">{{ vibrationOk ? '已开启，点击试听' : '不可用，点击检测' }}</text>
+          </view>
+          <view class="row-divider"></view>
           <view class="row" @tap="toggleBattery">
             <text class="row-label">电池优化</text>
             <text
@@ -120,6 +126,7 @@
           </view>
         </view>
         <text class="section-tip">部分手机需手动允许自启动与后台运行，否则可能收不到提醒。</text>
+        <text v-if="!vibrationOk" class="section-tip section-tip-warn">当前设备未检测到可用的震动马达（或震动权限被限制），提醒时将只能收到通知，不会震动。</text>
       </view>
 
       <view class="bottom-space"></view>
@@ -157,6 +164,7 @@
     isNfcSupportedCheck, isNfcEnabledCheck, openNfcSettings,
     beginScan, endScan, onActivityVisible, onActivityInvisible,
     requestNotificationPermission, notificationEnabled as isNotificationEnabled,
+    vibrationAvailable, previewVibration,
     isIgnoringBatteryOptimizations, requestIgnoreBatteryOptimizations, openAppSettings,
     getExtraDates, addExtraDate, removeExtraDate
   } from '@/uni_modules/nfc-clockin-alert'
@@ -179,6 +187,7 @@
   }
 
   const notificationEnabled = ref(true)
+  const vibrationOk = ref(true)
   const batteryIgnored = ref(false)
 
   const binding = ref(false)
@@ -303,6 +312,7 @@
   function loadEnv() : void {
     // #ifdef APP-ANDROID
     notificationEnabled.value = isNotificationEnabled()
+    vibrationOk.value = vibrationAvailable()
     batteryIgnored.value = isIgnoringBatteryOptimizations()
     todayState.value = getTodayState()
     // #endif
@@ -522,6 +532,21 @@
     // #endif
   }
 
+  function toggleVibration() : void {
+    // #ifdef APP-ANDROID
+    vibrationOk.value = vibrationAvailable()
+    if (!vibrationOk.value) {
+      uni.showToast({ title: '当前设备不支持震动', icon: 'none' })
+      return
+    }
+    const ok = previewVibration(1000)
+    if (!ok) {
+      vibrationOk.value = false
+      uni.showToast({ title: '震动被系统限制，无法触发', icon: 'none' })
+    }
+    // #endif
+  }
+
   function toggleBattery() : void {
     // #ifdef APP-ANDROID
     requestIgnoreBatteryOptimizations()
@@ -583,6 +608,10 @@
     color: #9AA0A6;
     margin-top: 8px;
     margin-left: 4px;
+  }
+
+  .section-tip-warn {
+    color: #FF9500;
   }
 
   .card {

@@ -79,16 +79,44 @@ export function cancelReminder() : void {
   manager().cancel(NOTIFICATION_ID);
 }
 
-/** 震动指定毫秒 */
-export function vibrate(milliseconds : number) : void {
-  const ctx = UTSAndroid.getAppContext();
-  const vibrator = ctx!.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator;
-  const ms : Long = Math.round(milliseconds).toLong();
-  if (Build.VERSION.SDK_INT >= 26) {
-    const effect = VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE);
-    vibrator.vibrate(effect);
-  } else {
-    vibrator.vibrate(ms);
+/** 设备是否具备震动能力（无马达 / 无权限时返回 false） */
+export function isVibrationAvailable() : boolean {
+  try {
+    const ctx = UTSAndroid.getAppContext();
+    if (ctx == null) {
+      return false;
+    }
+    const vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator;
+    return vibrator.hasVibrator();
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * 震动指定毫秒
+ * @returns 是否成功触发；无震动马达或被系统限制时返回 false（不抛异常）
+ */
+export function vibrate(milliseconds : number) : boolean {
+  try {
+    const ctx = UTSAndroid.getAppContext();
+    if (ctx == null) {
+      return false;
+    }
+    const vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator;
+    if (!vibrator.hasVibrator()) {
+      return false;
+    }
+    const ms : Long = Math.round(milliseconds).toLong();
+    if (Build.VERSION.SDK_INT >= 26) {
+      const effect = VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE);
+      vibrator.vibrate(effect);
+    } else {
+      vibrator.vibrate(ms);
+    }
+    return true;
+  } catch (e) {
+    return false;
   }
 }
 
